@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BTC 账本 · 价格 / 筹码 / 资金 / 美元</title>
+<link rel="stylesheet" href="btc.css?v=20261222r">
+<script src="vendor/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+<main class="folio">
+
+  <header class="folio-head">
+    <div>
+      <h1 class="title">BTC 账本</h1>
+      <p class="tagline">价格 · 筹码 · 资金 · 美元一目了然</p>
+    </div>
+    <div class="live-meta" id="liveMeta">行情 60 秒刷新 · K线 5 分钟 · 链上/宏观 6 小时</div>
+  </header>
+
+  <section class="scope" aria-label="当前关键数字">
+    <div class="scope-item"><span class="k">BTC / USDT</span><span class="v num" id="sPrice">—</span><span class="s num" id="sChg">—</span></div>
+    <div class="scope-item"><span class="k">本轮减半进度</span><span class="v num" id="sCycle">—</span><span class="s num" id="sCycleEta">—</span></div>
+    <div class="scope-item hi"><span class="k">现货 ETF 当日净流</span><span class="v num" id="sEtf">—</span><span class="s" id="sEtfDate">—</span></div>
+    <div class="scope-item"><span class="k">盈利供应占比</span><span class="v num" id="sProfit">—</span><span class="s" id="sProfitDate">—</span></div>
+    <div class="scope-item"><span class="k">美元指数 DXY</span><span class="v num" id="sDxy">—</span><span class="s" id="sDxyDate">—</span></div>
+    <div class="scope-item"><span class="k">稳定币总市值</span><span class="v num" id="sStable">—</span><span class="s" id="sStableDate">—</span></div>
+  </section>
+
+  <!-- 一、价格指标 -->
+  <section class="block" id="secKline">
+    <div class="block-head">
+      <h2><span class="h">价格指标<button class="q" type="button" data-tip="顶部 BTC/USDT 是 Binance 实时成交价，60 秒自动刷新；下方 K 线为 1天/1周收盘价，5 分钟刷新。默认 1天·近3年；切「全历史」会自动改用 1周 K 线（日线接口最多回溯约 5 年）。EMA20/50/200 是均价线，布林带 ±2σ 是波动区间，红涨绿跌；缩放任意一张图，其余图跟随同一时间轴。">?</button></span></h2>
+      <div class="controls" role="group" aria-label="K线周期">
+        <button class="btn on" data-tf="1d">1天</button>
+        <button class="btn" data-tf="1w">1周</button>
+        <span style="width:10px"></span>
+        <button class="btn btn-mini" data-vis="1y">近1年</button>
+        <button class="btn btn-mini on" data-vis="3y">近3年</button>
+        <button class="btn btn-mini" data-vis="all">全历史</button>
+      </div>
+    </div>
+    <div class="chart chart-lg" id="klineChart"></div>
+    <div class="pair" style="margin-top:.5rem">
+      <div class="subblock"><h3>RSI（14）</h3><div class="chart chart-xs" id="rsiChart"></div></div>
+      <div class="subblock"><h3>MACD（12, 26, 9）</h3><div class="chart chart-xs" id="macdChart"></div></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:#2c6fbb"></i>EMA20</span>
+      <span><i style="background:#c47f1c"></i>EMA50</span>
+      <span><i style="background:#6b4fa8"></i>EMA200</span>
+      <span><i style="background:#b06b9c"></i>布林带 ±2σ</span>
+      <span><i style="background:#9aa8a0"></i>成交量</span>
+    </div>
+  </section>
+
+  <!-- 二、周期位置 -->
+  <section class="block" id="secCycle">
+    <div class="block-head">
+      <h2><span class="h">周期位置<button class="q" type="button" data-tip="两张图都来自链上真实转移，是已发生的事实，不是预测。">?</button></span></h2>
+      <span class="stamp" id="cycleAsOf">—</span>
+    </div>
+    <h3><span class="h">BTC 价格 × 全网成本 × 周期温度 · 叠加<button class="q" type="button" data-tip="灰线=BTC 价格、橙虚线=全网平均持仓成本（两条对应右轴对数刻度，价格跌破橙线即全网平均浮亏）；彩线=长期持有者情绪温度（对应左轴，红底蓝顶：投降→恐惧→希望→信念→狂热）。0=成本线，0.75=狂热线。">?</button></span></h3>
+    <div class="series-note">
+      <span><i style="background:#8b95a5"></i>BTC 价格（右轴 · 对数）</span>
+      <span><i style="background:#d98324"></i>全网成本（右轴 · 对数）</span>
+      <span><i class="ln" style="color:#e0433b"></i>周期温度（左轴 · 红投降 → 蓝狂热）</span>
+    </div>
+    <div class="chart chart-md" id="nuplChart"></div>
+    <h3 style="margin-top:1.2rem"><span class="h">换手恐慌 · 链上结算量（BTC）<button class="q" type="button" data-tip="链上转移的 BTC 枚数（不是美元；数据源约每 3–8 天一个采样点，非逐日）。柱子按近 3 年分位上色：蓝=地量、绿=常态、黄=偏热、橙=高位、红=恐慌性放量；灰线为 30 天窗口均线，虚线为近 3 年中位/高位阈值。">?</button></span></h3>
+    <div class="series-note">
+      <span><i style="background:#2f8fd6"></i>地量</span>
+      <span><i style="background:#5aa548"></i>常态</span>
+      <span><i style="background:#d6ba35"></i>偏热</span>
+      <span><i style="background:#e07b28"></i>高位</span>
+      <span><i style="background:#c0392b"></i>恐慌放量</span>
+      <span><i class="ln" style="color:#4a5568"></i>30 天窗口均线</span>
+    </div>
+    <div class="chart chart-sm" id="turnChart"></div>
+  </section>
+
+  <!-- 二·五、减半周期 -->
+  <section class="block" id="secHalving">
+    <div class="block-head">
+      <h2><span class="h">减半周期<button class="q" type="button" data-tip="横轴为真实时间、纵轴为 BTC 对数价格。每段绿色带从该轮减半日铺到「按本轮当前进度走到」那一天，带内直接写出该日 BTC 点位，末端圆点锚在当天价格线上；橙红虚线钉在减半日。本卡独立时间轴，不随上方缩放。">?</button></span></h2>
+      <div class="controls" role="group" aria-label="减半视角">
+        <button class="btn on" data-hv="clock">历史长相</button>
+        <button class="btn" data-hv="align">同进度对比</button>
+      </div>
+    </div>
+    <div class="series-note" id="hvLegend"></div>
+    <div class="halv-stage" id="hvStage">
+      <div class="hv-bands" id="hvBands"></div>
+      <div class="hv-grid" id="hvGrid"></div>
+      <div class="halv-chart" id="hvClockChart"></div>
+      <div class="halv-chart" id="hvAlignChart" style="display:none"></div>
+      <div class="hv-labels" id="hvLabels"></div>
+    </div>
+  </section>
+
+  <!-- 三、ETF 资金与机构持仓 -->
+  <section class="block" id="secEtf">
+    <div class="block-head">
+      <h2><span class="h">ETF 净流入与持仓<button class="q" type="button" data-tip="现货 ETF 是机构买卖 BTC 的主要入口。柱是每日净申赎（BTC 枚数），线是 ETF 累计持有量。">?</button></span></h2>
+      <span class="stamp" id="etfAsOf">—</span>
+    </div>
+    <div class="series-note">
+      <span><i style="background:#b4621a"></i>净流入</span>
+      <span><i style="background:#7a8f9e"></i>净流出（左轴 · BTC 枚数）</span>
+      <span><i style="background:#171c19"></i>累计持仓（右轴 · BTC 枚数）</span>
+    </div>
+    <div class="chart chart-md" id="etfChart"></div>
+    <div class="facts" id="etfFacts"></div>
+  </section>
+
+  <!-- 四、交易所与鲸鱼筹码流 -->
+  <section class="block" id="secFlow">
+    <div class="block-head">
+      <h2><span class="h">交易所与鲸鱼筹码流 · BTC 枚数<button class="q" type="button" data-tip="柱=每天净进出交易所的 BTC 枚数（正=搬进交易所，负=搬去冷钱包），紫线=其中大额地址转进交易所的数量，单位都是 BTC 枚数、不是美元。2025-11-22 那根巨柱（+62.7 万枚）伴随交易所储备同日跳升约 62 万枚而价格无对应冲击，属数据源口径/大额托管归集跳变，不宜当成当天砸盘。">?</button></span></h2>
+      <span class="stamp" id="flowAsOf">—</span>
+    </div>
+    <div class="series-note">
+      <span><i style="background:#b4621a"></i>净流入交易所</span>
+      <span><i style="background:#7a8f9e"></i>净流出交易所（左轴 · BTC 枚数）</span>
+      <span><i style="background:#6b4fa8"></i>鲸鱼转交易所（右轴 · BTC 枚数）</span>
+    </div>
+    <div class="chart chart-md" id="flowChart"></div>
+    <div class="facts" id="flowFacts"></div>
+  </section>
+
+  <!-- 五、盈利供应与估值分位 -->
+  <section class="block" id="secProfit">
+    <div class="block-head">
+      <h2><span class="h">盈利供应与估值分位<button class="q" type="button" data-tip="四张图都基于链上已实现成本，刻画供应盈亏与估值偏离，是事实统计、不是买卖信号。每张标题旁的 ? 有各自口径。">?</button></span></h2>
+      <span class="stamp" id="profitAsOf">—</span>
+    </div>
+    <div class="pair">
+      <div class="subblock">
+        <h3><span class="h">盈利 / 亏损供应占比（%）<button class="q" type="button" data-tip="按各枚币最后一次转移时的成本估算：现价高于成本的供应占比（红=盈利），低于成本的占比（绿=浮亏），单位 %。">?</button></span></h3>
+        <div class="series-note">
+          <span><i style="background:#c53a2b"></i>盈利</span>
+          <span><i style="background:#197a52"></i>浮亏</span>
+        </div>
+        <div class="chart chart-sm" id="profitChart"></div>
+      </div>
+      <div class="subblock">
+        <h3><span class="h">SOPR · 已实现盈亏比<button class="q" type="button" data-tip="已实现盈亏比 = 当天花出去的币的卖出价 ÷ 其历史成本。大于 1 平均赚着卖，小于 1 平均割肉卖，1 是不赚不亏。">?</button></span></h3>
+        <div class="chart chart-sm" id="soprChart"></div>
+      </div>
+    </div>
+    <div class="pair" style="margin-top:1.1rem">
+      <div class="subblock">
+        <h3><span class="h">MVRV-Z · 估值偏离度<button class="q" type="button" data-tip="总市值相对链上已实现价值的偏离，再按历史波动标准化。0 是长期均值，越高越偏热、越低越偏冷；虚线是 365 日均值。">?</button></span></h3>
+        <div class="series-note">
+          <span><i style="background:#171c19"></i>MVRV-Z</span>
+          <span><span class="ln" style="color:#c47f1c"></span>365 日均线</span>
+        </div>
+        <div class="chart chart-sm" id="mvrvzChart"></div>
+      </div>
+      <div class="subblock">
+        <h3><span class="h">STH-MVRV · 短期持有者盈亏<button class="q" type="button" data-tip="短期持有者（一般持币不足 155 天）的市值 ÷ 成本。大于 1 平均浮盈，小于 1 平均套牢，看最近入场的人扛不扛得住。">?</button></span></h3>
+        <div class="chart chart-sm" id="sthChart"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 六、美元水位 -->
+  <section class="block" id="secMacro">
+    <div class="block-head">
+      <h2><span class="h">美元水位<button class="q" type="button" data-tip="BTC 不只看链上，也看美元松紧与场外资金；这里用可核验的公开序列表达，不预测。">?</button></span></h2>
+      <span class="stamp" id="macroAsOf">—</span>
+    </div>
+    <div class="pair">
+      <div class="subblock">
+        <h3><span class="h">美元强弱 × BTC<button class="q" type="button" data-tip="蓝线是美元指数 DXY（左轴，点数），铜线是 BTC 价格（右轴，美元）。对照看美元走强时 BTC 是否承压。">?</button></span></h3>
+        <div class="series-note">
+          <span><i style="background:#2c6fbb"></i>DXY（左轴）</span>
+          <span><i style="background:#b4621a"></i>BTC 价格（右轴）</span>
+        </div>
+        <div class="chart chart-sm" id="dxyChart"></div>
+      </div>
+      <div class="subblock">
+        <h3><span class="h">稳定币总市值<button class="q" type="button" data-tip="全市场稳定币总供应（美元），可近似看作场外待买或避险的资金池。">?</button></span></h3>
+        <div class="chart chart-sm" id="stableChart"></div>
+      </div>
+    </div>
+    <div class="pair" style="margin-top:1.1rem">
+      <div class="subblock">
+        <h3><span class="h">BTC / 黄金比价<button class="q" type="button" data-tip="1 枚 BTC 能换多少盎司黄金，衡量 BTC 相对黄金的强弱。">?</button></span></h3>
+        <div class="chart chart-sm" id="goldChart"></div>
+      </div>
+      <div class="subblock">
+        <h3><span class="h">美联储调息 × BTC<button class="q" type="button" data-tip="黑线是联邦基金利率目标上限（左轴，%），铜线是 BTC 价格（右轴，美元），对照每次加息/降息当时的价格位置。下方押注条是市场对未来议息的概率预期（Helious，非美联储承诺）；公布日效应是历史真实统计。">?</button></span></h3>
+        <div class="series-note">
+          <span><i style="background:#171c19"></i>利率上限（左轴 · %）</span>
+          <span><i style="background:#b4621a"></i>BTC 价格（右轴 · 美元）</span>
+        </div>
+        <div class="chart chart-sm" id="rateChart"></div>
+      </div>
+    </div>
+    <h3 style="margin-top:1.25rem"><span class="h">美联储调息 × BTC · 公布日点位<button class="q" type="button" data-tip="灰线=BTC 价格。每次实际加息/降息的公布日画一根竖虚线，末端落在当天 BTC 价。红=加息、蓝=降息；标签为「调息幅度 / BTC 当日涨跌」，例如「-50BP · +4.5%」= 当天降息 50BP、BTC 较前日收涨 4.5%；「·」前是利率动作、「·」后是当天 BTC 涨跌，正负号各归各。维持不变不画。上方押注条是市场预期，下方公布日效应是历史真实统计，分开摆不混算。">?</button></span></h3>
+    <div class="series-note">
+      <span><i style="background:#c53a2b"></i>加息</span>
+      <span><i style="background:#2c6fbb"></i>降息</span>
+      <span>标签：调息幅度 / BTC 当日涨跌（如「-50BP · +4.5%」）· 竖虚线末端=公布日价格</span>
+    </div>
+    <div class="fomc-stage" id="fomcStage">
+      <div class="fomc-chart" id="fomcDotsChart"></div>
+      <div class="fomc-labels" id="fomcLabels"></div>
+    </div>
+    <div class="odds" id="odds"></div>
+    <div class="re-effect" id="rateEffect"></div>
+  </section>
+
+  <footer class="detail">
+    <p>数据来源：Binance · Kote Charts · DefiLlama · Alternative.me · InterestRateDecision · Helious。仅呈现公开数据，不构成投资建议。</p>
+    <p class="upd">更新周期：BTC 实时价 60 秒自动刷新（Binance 成交价，时间见页头）；1天/1周 K 线 5 分钟；链上、ETF、宏观序列随数据源日度更新，浏览器缓存 6 小时；下次议息押注缓存 1 小时。切回本页时自动补拉过期数据。</p>
+  </footer>
+
+</main>
+<script src="btc.js?v=20261222r"></script>
+</body>
+</html>
